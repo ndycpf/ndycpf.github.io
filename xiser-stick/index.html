@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123735"><title>Xiser 歩数計</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5f2;color:#122f30;font:1rem/1.6 system-ui,sans-serif}main{max-width:38rem;margin:auto;padding:2rem 1rem 4rem}header,.pair,.row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}h1{font-size:1.5rem;letter-spacing:-.04em}h2{font-size:1.1rem;margin:0}section,details{background:white;border:1px solid #cbd8d2;border-radius:18px;padding:1.2rem;margin:1rem 0}.meter{background:#123735;color:#ecffef;padding:1.4rem 1.5rem}.big{font:650 clamp(4rem,19vw,7rem)/1.1 system-ui;letter-spacing:-.07em}.reading{margin:1.2rem 0}.unit{margin-left:.5rem}.pair{border-top:1px solid #557572;padding-top:1rem;justify-content:flex-start;gap:2.5rem}small{display:block;font-size:.88rem}strong{font-size:1.45rem;font-variant-numeric:tabular-nums}.meter small{color:#c0dcd3}button{border:1px solid #53716a;background:#fff;color:#173c36;padding:.65rem .95rem;border-radius:10px;font:inherit;font-weight:650;cursor:pointer}button.primary{color:#fff;background:#245e49;border-color:#245e49}button:disabled{opacity:.45;cursor:default}summary{cursor:pointer;font-weight:650}p{margin:.65rem 0}#state,#message{font-size:.94rem}#state{color:#42645b}.actions{display:flex;gap:.65rem;flex-wrap:wrap}.history{padding:0;list-style:none}.history li{border-top:1px solid #d4ddd7;padding:.65rem 0}button:focus-visible,summary:focus-visible{outline:3px solid #da8100;outline-offset:3px}
+#battery{color:#183f37;background:#dfebe4;padding:.25rem .65rem;border-radius:.6rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<main><header><h1>Xiser 歩数計</h1><button class="primary" id="connect">本体に接続</button></header>
+<div class="row"><p id="state" role="status">未接続</p><span id="battery" aria-label="本体の電池残量">本体電池 —</span></div>
+<section class="meter"><h2>今回の運動</h2><div class="reading"><span class="big" id="steps">—</span><span class="unit">歩</span></div><div class="pair"><div><small>運動時間</small><strong id="duration">—</strong></div><div><small>ペース</small><strong id="pace">—</strong> 歩/分</div></div></section>
+<section><div class="row"><h2>ペダル角度</h2><strong id="angle">—</strong></div><p id="phase">接続すると校正状態が表示されます。</p><button id="capture" class="primary" hidden>位置を記録</button></section>
+<div class="actions"><button id="save" disabled>結果を保存</button><button id="reset" disabled>新しい計測</button></div><p id="message" role="status"></p>
+<details><summary>取り付け・再校正</summary><p>本体を同じ位置に固定したままなら、次回も保存済みの校正値で計測できます。電池駆動で2分静止すると自動休止します。自動休止からは前面の青いAボタンを1回押し、再接続してください。取り付け位置を変えたときは、下端と上端を登録してください。</p><button id="cal" disabled>校正をやり直す</button></details>
+<section><h2>このスマホの記録</h2><ul class="history" id="history"></ul></section>
+</main><script src="app.js"></script></html>
