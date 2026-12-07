@@ -139,11 +139,19 @@ function showPeriod(liveSteps){
   const first=dayKey(start), last=dayKey(end);
   const fmt=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('/');
   byId('range').textContent=all ? '全期間' : fmt(start)+(mode==='day' ? '' : ' – '+(end.getFullYear()===start.getFullYear() ? (end.getMonth()+1)+'/'+end.getDate() : fmt(end)));
+  const unit={day:'日',week:'週',month:'月'}[mode];
+  const names={day:['今日','昨日'],week:['今週','先週'],month:['今月','先月']};
+  byId('periodName').textContent=all ? '全期間の合計' : (names[mode][-offset] || (-offset)+unit+'前')+'の合計';
+  if(!all){
+    byId('earlier').textContent='← 前の'+unit;
+    byId('later').textContent='次の'+unit+' →';
+  }
   byId('earlier').hidden=byId('later').hidden=all;
   byId('later').disabled=offset===0;
   let steps=all || offset===0 ? liveSteps : 0;
   for(const [day,count] of dailySteps) if(all || (day>=first && day<=last)) steps+=count;
   byId('periodSteps').textContent=steps.toLocaleString('ja-JP')+' 歩';
+  byId('emptyPeriod').hidden=steps!==0;
   plot(steps);
 }
 let plottedCourse, plottedSteps;
@@ -174,7 +182,7 @@ function plot(steps) {
   byId('walked').setAttribute('stroke-dasharray',at+' '+(total+1));
   byId('walker').setAttribute('cx',x); byId('walker').setAttribute('cy',y);
   const distance=m=>m<1000 ? Math.round(m)+' m' : (m/1000).toLocaleString('ja-JP',{maximumFractionDigits:2})+' km';
-  byId('distance').textContent='累計 '+distance(metres);
+  byId('distance').textContent=distance(metres);
   byId('laps').textContent=course.loop ? (Math.floor(metres/courseM)+1)+'周目 ／ 1周 '+course.km+' km' : '全長 '+course.km+' km';
   const stop=stops.find(([j])=>lengths[j]>at) || (course.loop ? [points.length-1,stops[0][1]] : null);
   byId('leg').textContent=stop ? '次の地点　'+stop[1]+'まで約 '+distance((lengths[stop[0]]-at)/total*courseM) : '今治に到着！';
