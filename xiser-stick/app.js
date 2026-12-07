@@ -22,7 +22,7 @@ function paint() {
   byId('save').disabled=byId('save').disabled || !current?.steps || Boolean(unchanged);
   byId('save').textContent=unchanged ? '保存済み' : saved ? '記録を更新' : '結果を保存';
   const snapshot=saved || (current && matchingLegacy(items,current));
-  plot(savedSteps+(current ? Math.max(0,current.steps-(snapshot?.steps || 0)) : 0));
+  showPeriod(current ? Math.max(0,current.steps-(snapshot?.steps || 0)) : 0);
 }
 function receive(value) {
   if (!value || value.byteLength!==20 || value.getUint8(0)!==1) return;
@@ -117,6 +117,35 @@ const courseSelect=byId('course');
 let savedCourse;
 try { savedCourse=localStorage.getItem('xiser-course'); } catch {}
 courseSelect.value=Object.hasOwn(courses,savedCourse) ? savedCourse : 'biwa';
+const period=byId('period');
+period.value='week';
+let offset=0;
+period.onchange=()=>{offset=0;paint();};
+byId('earlier').onclick=()=>{offset--;paint();};
+byId('later').onclick=()=>{if(offset<0) offset++;paint();};
+function dayKey(date){
+  return date.getFullYear()*10000+(date.getMonth()+1)*100+date.getDate();
+}
+function showPeriod(liveSteps){
+  const mode=period.value, all=mode==='all';
+  const start=new Date(Date.now());
+  start.setHours(0,0,0,0);
+  if(mode==='month') start.setMonth(start.getMonth()+offset,1);
+  if(mode==='week') start.setDate(start.getDate()-(start.getDay()+6)%7+7*offset);
+  if(mode==='day') start.setDate(start.getDate()+offset);
+  const end=new Date(start);
+  if(mode==='week') end.setDate(start.getDate()+6);
+  if(mode==='month') end.setMonth(start.getMonth()+1,0);
+  const first=dayKey(start), last=dayKey(end);
+  const fmt=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('/');
+  byId('range').textContent=all ? '全期間' : fmt(start)+(mode==='day' ? '' : ' – '+(end.getFullYear()===start.getFullYear() ? (end.getMonth()+1)+'/'+end.getDate() : fmt(end)));
+  byId('earlier').hidden=byId('later').hidden=all;
+  byId('later').disabled=offset===0;
+  let steps=all || offset===0 ? liveSteps : 0;
+  for(const [day,count] of dailySteps) if(all || (day>=first && day<=last)) steps+=count;
+  byId('periodSteps').textContent=steps.toLocaleString('ja-JP')+' 歩';
+  plot(steps);
+}
 let plottedCourse, plottedSteps;
 function plot(steps) {
   const course=courses[courseSelect.value];
@@ -156,7 +185,8 @@ courseSelect.onchange=()=>{
   paint();
 };
 
-let generation='first', items=[], savedSteps=0;
+let generation='first', items=[];
+const dailySteps=new Map();
 function generationKey(){return 'xiser-generation-'+(device?.id || 'stick');}
 function sessionId(){return generationKey()+'/'+generation;}
 function records(){return JSON.parse(localStorage.getItem(storageKey)||'[]');}
@@ -169,7 +199,12 @@ function history(){
   const list=byId('history');list.replaceChildren();
   try{
     items=records();
-    savedSteps=items.reduce((sum,row)=>sum+row.steps,0);
+    dailySteps.clear();
+    for(const row of items){
+      for(const [day,count] of Object.entries(row.days || {[dayKey(new Date(row.date))]:row.steps})){
+        dailySteps.set(+day,(dailySteps.get(+day) || 0)+count);
+      }
+    }
     for(const [index,item] of items.entries()){
       const li=document.createElement('li');
       li.textContent=new Date(item.date).toLocaleString('ja-JP')+'　'+item.steps.toLocaleString()+'歩　'+clock(item.active);
@@ -199,15 +234,23 @@ async function changeRecords(change,message){
 byId('save').onclick=()=>{
   if(byId('save').disabled || !sample || sample.phase!==4)return;
   const {steps,active}=sample, id=sessionId();
+  const now=Date.now(), day=dayKey(new Date(now));
   return changeRecords(rows=>{
     let row=rows.find(item=>item.id===id);
     // Adopt an identical latest snapshot saved by the original single-device app.
     if(!row) row=matchingLegacy(rows,{steps,active});
-    if(row){row.id=id;row.steps=Math.max(row.steps,steps);row.active=Math.max(row.active,active);}
-    else rows.unshift({id,date:Date.now(),steps,active});
+    if(row){
+      row.days ||= {[dayKey(new Date(row.date))]:row.steps};
+      row.days[day]=(row.days[day] || 0)+Math.max(0,steps-row.steps);
+      row.id=id;row.steps=Math.max(row.steps,steps);row.active=Math.max(row.active,active);
+    } else rows.unshift({id,date:now,steps,active,days:{[day]:steps}});
   },'このスマホに保存しました。');
 };
 globalThis.addEventListener?.('storage',e=>{
   if(e.key===storageKey || e.key===null){history();paint();}
 });
 history();paint();
+
+// Refresh calendar boundaries while the dashboard is open without a BLE connection.
+globalThis.setInterval?.(()=>{if(!document.hidden) paint();},60000);
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden) paint();});
